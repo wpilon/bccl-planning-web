@@ -122,9 +122,8 @@ cp -r index.html manifest.webmanifest sw.js logos/ /chemin/vers/volume/nginx/htm
   (`logos/club.png`), installation possible sur mobile et coquille disponible hors ligne.
 - **Arbitres** (colonnes Arbitre 1/2 du Sheet, séparés par « · ») et **table** (scores
   Table 1/2 affichés « Table : 45 – 52 » ; masqués si vides ou 0–0 avant le match).
-- Matchs dont l'horaire est vide : « Horaire à confirmer ».
-- Les rencontres « Exempt » (pas d'adversaire) sont affichées avec le badge « Repos »
-  et la mention « jour de repos », pour que le nombre de matchs affiché corresponde
+- Matchs dont l'horaire est vide : « Horaire à confirmer » (sauf les exempts : « Exempt »).
+- Les rencontres « Exempt » (pas d'adversaire) sont affichées avec le badge « Repos » et « Exempt » dans la colonne horaire, pour que le nombre de matchs affiché corresponde
   au nombre de lignes du Sheet.
 - Option « Afficher les matchs passés ».
 - Rafraîchissement automatique toutes les 60 s + bouton « Actualiser ».
