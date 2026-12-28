@@ -9,8 +9,8 @@
   "theme_color": "#E8622C",
   "icons": [
     {
-      "src": "logos/club.png",
-      "sizes": "250x350",
+      "src": "logos/favicon.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
