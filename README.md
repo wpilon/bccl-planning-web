@@ -32,9 +32,6 @@ Le site lit le Sheet en direct depuis le navigateur via l'export CSV public
 
 Dans Google Sheets : **Partager → Accès → « Tout le monde avec le lien » → Lecteur**.
 
-Actuellement le Sheet renvoie une erreur 401 : sans ce partage, le site affiche un
-message d'erreur (avec le rappel de la marche à suivre).
-
 ## Tester en local
 
 Ouvrir `index.html` en double-clic (`file://`) ne marche pas : l'origine du
