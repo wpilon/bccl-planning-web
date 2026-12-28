@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning des matchs — BCCL</title>
+<meta name="description" content="Le planning des matchs du Basket Club des Coteaux du Lyonnais pour les parents : dates, horaires, salles et adversaires.">
+<link rel="icon" type="image/png" href="logos/club.png">
+<link rel="apple-touch-icon" href="logos/club.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F5F8;
+    --ink:#13223D;
+    --ink-soft:#43506B;
+    --muted:#6B7A8F;
+    --line:#E2E6EC;
+    --orange:#E8622C;
+    --orange-deep:#C24D1F;
+    --white:#FFFFFF;
+    --chip:#EDF1F5;         /* fonds discrets : logo, tag catégorie */
+    --hover:#1E3054;
+    --btn-bg:#13223D; --btn-hover:#1E3054;   /* bouton « Actualiser » : fond sombre, texte blanc */
+    --sel-bg:#13223D; --sel-count:#B9CBE8;   /* pastille de filtre sélectionnée : navy distinct du badge Domicile (orange) */
+    --warn-bg:#FDF8EC; --warn-line:#E4C98F;
+    --err-bg:#FBEFEF;  --err-line:#E2A0A0;
+    --ext-bg:#EFE3FA;  --ext-line:#B79AE0; --ext-ink:#5B2E87;   /* violet : extérieur */
+    --sam-bg:#DCEFE4;  --sam-line:#8FBEA4; --sam-ink:#1B5E3C;   /* vert : samedi */
+    --dim-bg:#DFEAF8;  --dim-line:#9DBAE0; --dim-ink:#1E4470;   /* bleu : dimanche */
+    --radius:14px;
+  }
+  body.dark{
+    --bg:#0A101A;
+    --ink:#E9EEF5;
+    --ink-soft:#A6B2C8;
+    --muted:#76839A;
+    --line:#1E2A3E;
+    --orange:#E06A35;
+    --orange-deep:#B54A20;
+    --white:#131B2A;
+    --chip:#1B2739;
+    --hover:#22304A;
+    --btn-bg:#26355A; --btn-hover:#33477A;
+    --sel-bg:#31446B; --sel-count:#AFC3E0;
+    --warn-bg:#241E10; --warn-line:#7A5C24;
+    --err-bg:#221214;  --err-line:#6E3A3A;
+    --ext-bg:#2C2044;  --ext-line:#5E4890; --ext-ink:#D3C4F2;
+    --sam-bg:#1B4434;  --sam-line:#38785A; --sam-ink:#A5DCC0;
+    --dim-bg:#1B3050;  --dim-line:#3A5C8C; --dim-ink:#A8C6F0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Archivo",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  a,button{font:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
+
+  /* ---------- header ---------- */
+  header.top{
+    padding:28px 0 14px;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  }
+  .club h1{font-size:1.45rem;font-weight:800;letter-spacing:-0.01em;line-height:1.15}
+  .club p{color:var(--muted);font-size:0.92rem;margin-top:3px}
+  .club-logo{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#FFFFFF;
+             border:1px solid var(--line);flex:none}
+  .logo{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#FFFFFF;
+        border:1px solid var(--line);vertical-align:-6px;margin-right:7px}
+  .refresh-zone{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .sync-status{font-size:0.78rem;color:var(--muted);white-space:nowrap}
+  .btn-refresh{
+    background:var(--btn-bg);color:#fff;border:none;border-radius:10px;
+    padding:8px 14px;font-weight:600;font-size:0.88rem;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-refresh:hover{background:var(--btn-hover)}
+  .btn-refresh svg{width:15px;height:15px}
+  .btn-theme{
+    background:var(--white);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+    padding:8px 12px;font-size:0.88rem;font-weight:600;line-height:0;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .btn-theme:hover{border-color:var(--orange)}
+  .btn-theme svg{width:16px;height:16px}
+  .btn-print{
+    background:var(--white);border:1px solid var(--line);border-radius:10px;color:var(--ink-soft);
+    padding:8px 14px;font-size:0.88rem;font-weight:600;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-print:hover{border-color:var(--orange);color:var(--ink)}
+  .btn-print svg{width:16px;height:16px}
+  .btn-refresh.loading svg{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.btn-refresh.loading svg{animation:none}}
+
+
+  /* ---------- filters ---------- */
+  .filters-panel{
+    background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:14px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .filter-row{display:flex;align-items:center;gap:12px}
+  .filter-label{
+    flex:none;width:92px;font-size:0.8rem;font-weight:600;color:var(--muted);
+    letter-spacing:0.02em;text-transform:uppercase;white-space:nowrap;
+  }
+  .filters{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+  .pill{
+    background:var(--white);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:0.88rem;font-weight:600;color:var(--ink-soft);
+  }
+  .pill .count{color:var(--muted);font-weight:400;margin-left:4px}
+  .pill[aria-pressed="true"]{background:var(--sel-bg);border-color:var(--sel-bg);color:#fff}
+  .pill[aria-pressed="true"] .count{color:var(--sel-count)}
+
+  .past-toggle{
+    display:inline-flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--muted);
+    cursor:pointer;user-select:none;
+  }
+  .past-toggle input{accent-color:var(--orange)}
+
+  /* ---------- day groups ---------- */
+  .day{margin-bottom:26px}
+  .day-head{display:flex;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:2px solid var(--line);margin-bottom:12px}
+  .day-head .wd{font-weight:800;font-size:1.05rem;letter-spacing:-0.01em}
+  .day-head .date{color:var(--muted);font-size:0.9rem}
+  .day-head .orange-tick{width:34px;height:3px;background:var(--orange);border-radius:2px}
+
+  /* ---------- match cards ---------- */
+  .card{
+    background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:10px;
+    display:flex;gap:14px;align-items:flex-start;
+  }
+  .card.past{opacity:.55}
+  .card-left{flex:1;min-width:0}
+  .card .teams{font-weight:600;font-size:1rem}
+  .card .sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:0.85rem;color:var(--muted)}
+  .card .sub2{
+    margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    font-size:0.9rem;color:var(--ink-soft);background:var(--chip);border:1px solid var(--line);
+    border-radius:10px;padding:7px 12px;
+  }
+  .card .sub2 b{font-weight:600;color:var(--ink)}
+  .tag{
+    border-radius:999px;padding:3px 10px;font-size:0.78rem;font-weight:600;
+  }
+  .tag-cat{background:var(--chip);color:var(--ink-soft);border:1px solid var(--line)}
+  .tag-dom{background:var(--orange);color:#fff}
+  .tag-ext{background:var(--ext-bg);border:1.5px solid var(--ext-line);color:var(--ext-ink)}
+  .tag-rest{background:var(--chip);border:1.5px solid var(--muted);color:var(--ink-soft)}
+  .tag-sam{background:var(--sam-bg);border:1.5px solid var(--sam-line);color:var(--sam-ink)}
+  .tag-dim{background:var(--dim-bg);border:1.5px solid var(--dim-line);color:var(--dim-ink)}
+  .card-time{
+    text-align:right;color:var(--ink);font-weight:800;font-size:1.02rem;white-space:nowrap;
+  }
+  .card-time small{display:block;font-weight:400;font-size:0.75rem;color:var(--muted)}
+  .card-time .tbd{font-weight:600;font-size:0.85rem;color:var(--muted)}
+
+  .icon-loc{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+  .card .sub a.map-link{color:inherit;text-decoration:none;cursor:pointer}
+  .card .sub a.map-link:hover,.card .sub a.map-link:focus-visible{text-decoration:underline;color:var(--ext-ink)}
+
+  /* ---------- states ---------- */
+  .notice{
+    background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:14px;font-size:0.9rem;color:var(--ink-soft);
+  }
+  .notice.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+  .notice.error{border-color:var(--err-line);background:var(--err-bg)}
+  .skeleton .card{pointer-events:none}
+  .sk-bar{height:12px;border-radius:6px;background:var(--line);animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.5}}
+  @media (prefers-reduced-motion:reduce){.sk-bar{animation:none}}
+
+  .empty{color:var(--muted);font-size:0.92rem;padding:20px 0}
+
+  footer.foot{margin-top:26px;font-size:0.8rem;color:var(--muted);text-align:center}
+
+  /* ---------- impression : affichage dédié ---------- */
+  @page{margin:12mm}
+  @media print{
+    /* palette claire forcée : le thème sombre est ignoré à l'impression */
+    :root, body.dark{
+      --bg:#FFFFFF; --white:#FFFFFF; --ink:#13223D; --ink-soft:#43506B;
+      --muted:#6B7A8F; --line:#C9D2DC; --chip:#EDF1F5;
+      --orange:#E8622C; --orange-deep:#C24D1F;
+      --ext-bg:#EFE3FA; --ext-line:#B79AE0; --ext-ink:#5B2E87;
+      --sam-bg:#DCEFE4; --sam-line:#8FBEA4; --sam-ink:#1B5E3C;
+      --dim-bg:#DFEAF8; --dim-line:#9DBAE0; --dim-ink:#1E4470;
+    }
+    body{background:#fff;min-height:0;font-size:14px}
+    /* éléments interactifs masqués */
+    .btn-theme,.btn-print,.btn-refresh,.sync-status,.filters-panel,.notice,.empty{display:none !important}
+    *{animation:none !important;transition:none !important}
+    .wrap{max-width:none;padding:0}
+    header.top{padding:0 0 8px}
+    /* couleurs des badges imprimées même si le navigateur supprime les fonds */
+    .tag,.card .sub2,.card .sub a.map-link,.orange-tick,
+    .club-logo,.logo{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    /* pagination : une carte jamais coupée, un jour commence sur nouvelle zone si possible */
+    .card{break-inside:avoid;page-break-inside:avoid;margin-bottom:8px;padding:10px 12px}
+    .day{break-inside:avoid-page}
+    .day-head{break-after:avoid}
+    .card.past{opacity:1}  /* à l'impression, tout doit rester lisible */
+    /* liens : texte nu, pas de soulignement */
+    a{text-decoration:none}
+    .card .sub a.map-link{color:inherit}
+    footer.foot{margin-top:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="club" style="display:flex;gap:12px;align-items:center">
+      <img class="club-logo" id="clubLogoImg" alt="Logo du BCCL">
+      <div>
+        <h1>Planning des matchs</h1>
+        <p>Basket Club des Coteaux du Lyonnais · saison 2026/2027</p>
+      </div>
+    </div>
+    <div class="refresh-zone">
+      <button class="btn-theme" id="themeBtn" type="button" aria-label="Changer de thème"></button>
+      <button class="btn-refresh" id="btnRefresh" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.6-5.4"/><path d="M21 3v4h-4"/>
+        </svg>
+        Actualiser
+      </button>
+      <button class="btn-print" id="btnPrint" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="7"/>
+        </svg>
+        Imprimer
+      </button>
+      <span class="sync-status" id="syncStatus">Chargement…</span>
+    </div>
+  </header>
+
+  <section class="filters-panel" aria-label="Filtres du planning">
+    <div class="filter-row"><span class="filter-label">Équipe</span><nav class="filters" id="filters"></nav></div>
+    <div class="filter-row"><span class="filter-label">Dom. / Ext.</span><nav class="filters" id="filtersPlace"></nav></div>
+    <div class="filter-row"><span class="filter-label">Week-end</span><nav class="filters" id="filtersWeekend"></nav></div>
+    <div class="filter-row"><span class="filter-label">Afficher</span><label class="past-toggle"><input type="checkbox" id="pastToggle"> Matchs passés</label></div>
+  </section>
+
+  <div class="notice warn" id="staleNotice" hidden>
+    Impossible de joindre le Google Sheet pour l'instant. Les données affichées sont la dernière copie disponible.
+  </div>
+
+  <main id="content"></main>
+
+  <footer class="foot">
+    Données mises à jour en continu depuis le Google Sheet du club ·
+    <a href="https://www.bccl69.fr">bccl69.fr</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DATA_URL = "https://docs.google.com/spreadsheets/d/1acXT205ZW15-mGp5g3zFHPGaFjqy8yFf27Lz13LLIuU/gviz/tq?tqx=out:csv&sheet=Championnat";
+  /* logos des clubs : fichiers locaux du dossier logos/ (dossier crdb-logos)
+     Clés = nom normalisé par normKey ; valeurs = chemins relatifs. */
+  var LOGO_MAP = {
+    "5eme":"logos/ara0069223-basket-ball-5eme.png",
+    "al anse":"logos/ara0069005-al-anse-basket.png",
+    "al antonin perrin":"logos/ara0069006-al-antonin-perrin.jpg",
+    "al caluire cuire":"logos/ara0069008-al-caluire-et-cuire.png",
+    "al gerland mouche lyon":"logos/ara0069011-al-gerland-mouche-lyon.png",
+    "al meyzieu":"logos/ara0069012-al-meyzieu.png",
+    "al mixte rambertoise":"logos/ara0069014-al-mixte-rambertoise.png",
+    "al saint priest":"logos/ara0069020-al-saint-priest.png",
+    "al trollsports":"logos/ara0069021-al-trollsports.png",
+    "al venissieux parilly":"logos/ara0069115-al-venissieux-parilly.png",
+    "amicale laique irigny vernaison":"logos/ara0069193-amicale-laique-irigny-vernaison-basket.jpg",
+    "amicale sportive de grosne":"logos/ara0069032-amicale-sportive-de-la-grosne.png",
+    "amplepuis":"logos/ara0069177-amplepuis-bc.png",
+    "ampuis vienne saint romain reventin":"logos/ara0069023-ampuis-vienne-saint-romain-reventin-basket.png",
+    "andeolaise":"logos/ara0069024-as-andeolaise.png",
+    "animation sports loisirs de saint marcel eclaire":"logos/ara0069112-animation-sports-loisirs-de-saint-marcel-l-eclaire.png",
+    "arbreslois":"logos/ara0069055-basket-club-arbreslois.png",
+    "asb saint forgeux":"logos/ara0069038-asb-saint-forgeux.png",
+    "asc monts or":"logos/ara0069033-asc-monts-d-or.png",
+    "ase muroise":"logos/ara0069037-ase-muroise-basket.png",
+    "association sportive grezieu soucieu":"logos/ara0069039-association-sportive-grezieu-soucieu-basket.png",
+    "association st pierre savigny":"logos/ara0069229-association-basket-st-pierre-savigny.png",
+    "asul lyon":"logos/ara0069053-asul-lyon-basket.jpg",
+    "asvel":"logos/ara0069054-asvel-basket.png",
+    "athletique satolas":"logos/ara0069152-basket-athletique-club-satolas.png",
+    "bale saint genis laval":"logos/ara0069018-bale-saint-genis-laval.png",
+    "balle verte de letra":"logos/ara0069060-balle-verte-de-letra.jpg",
+    "beaujolais":"logos/ara0069016-beaujolais-basket.png",
+    "beaumarchais lyon metropole":"logos/ara0069025-beaumarchais-basket-lyon-metropole.png",
+    "bellecombe":"logos/ara0069065-c-bellecombe.png",
+    "belleville":"logos/ara0069007-basket-club-belleville.jpg",
+    "bl sain belois":"logos/ara0069057-bl-sain-belois.png",
+    "blees lentilly":"logos/ara0069056-blees-lentilly.png",
+    "bron":"logos/ara0069058-bron-basket-club.png",
+    "buers villeurbanne":"logos/ara0069028-as-buers-villeurbanne.png",
+    "cercle sportif de ozon":"logos/ara0069080-cercle-sportif-de-l-ozon.png",
+    "charpennes croix luizet":"logos/ara0069036-b-charpennes-croix-luizet.png",
+    "chassieu":"logos/ara0069088-chassieu-basket.png",
+    "clam venissieux":"logos/ara0069206-clam-venissieux.png",
+    "clar lyon":"logos/ara0069069-clar-lyon-basket.png",
+    "claveisolles":"logos/ara0069142-as-claveisolles.png",
+    "co chandieu":"logos/ara0069070-co-chandieu.png",
+    "collonges":"logos/ara0069029-as-collonges.png",
+    "communay ternay":"logos/ara0069159-basket-club-communay-ternay.png",
+    "corbas":"logos/ara0069076-corbas-basket-club.png",
+    "cro lyon":"logos/ara0069072-basket-cro-lyon.png",
+    "cs menival saint priest":"logos/ara0069074-cs-menival-saint-priest.png",
+    "cublize asc":"logos/ara0069173-cublize-asc.png",
+    "de pommiers":"logos/ara0069210-basket-club-de-pommiers.png",
+    "des coteaux du lyonnais":"logos/ara0069078-bc-des-coteaux-du-lyonnais.png",
+    "des gones de ouest ecully":"logos/ara0069234-basket-club-des-gones-de-l-ouest-ecully.png",
+    "des monts lyonnais":"logos/ara0069062-basket-club-des-monts-lyonnais.png",
+    "ebbo sud beaujolais":"logos/ara0069082-ebbo-sud-beaujolais.png",
+    "entente saint genoise":"logos/ara0069091-entente-saint-genoise.jpg",
+    "es saint jean touslas":"logos/ara0069094-es-saint-jean-touslas.png",
+    "esperance sainte blandine":"logos/ara0069086-esperance-sainte-blandine.png",
+    "etoile grandrisienne":"logos/ara0069085-etoile-grandrisienne.png",
+    "eveil de lyon":"logos/ara0069096-eveil-de-lyon.jpg",
+    "eveil sportif genas azieu":"logos/ara0069090-eveil-sportif-genas-azieu.jpg",
+    "eveil sportif jonageois":"logos/ara0069092-eveil-sportif-jonageois.png",
+    "excelsior chaponost":"logos/ara0069097-excelsior-chaponost.png",
+    "falcons de pusignan":"logos/ara0069114-les-falcons-de-pusignan.png",
+    "fc lyon asvel feminin":"logos/ara0069098-fc-lyon-asvel-feminin.png",
+    "feyzin":"logos/ara0069064-basket-club-feyzin.png",
+    "francheville":"logos/ara0069126-francheville-basket.png",
+    "grigny":"logos/ara0069075-grigny-basket-club.png",
+    "haut beaujolais":"logos/ara0069172-haut-beaujolais-basket.png",
+    "jeunesse athletique heyrieux":"logos/ara0069168-jeunesse-athletique-heyrieux.png",
+    "jons":"logos/ara0069043-jons-basket-club.png",
+    "lancie fleurie villie morgon":"logos/ara0069010-basket-lancie-fleurie-villie-morgon.png",
+    "larajasse":"logos/ara0069184-larajasse-bc.jpg",
+    "lyon duchere":"logos/ara0069035-as-lyon-duchere.png",
+    "mions":"logos/ara0069013-bc-mions.png",
+    "mornantaise":"logos/ara0069162-as-mornantaise.png",
+    "neuville":"logos/ara0069212-neuville-basket.png",
+    "olympic sathonay":"logos/ara0069106-olympic-sathonay.png",
+    "omnisports saint fons":"logos/ara0069071-club-omnisports-saint-fons.jpg",
+    "ouest lyonnais":"logos/ara0069034-ouest-lyonnais-basket.png",
+    "oullins ste foy":"logos/ara0069101-oullins-ste-foy-basket-ball.jpg",
+    "patronage laique de craponne":"logos/ara0069108-patronage-laique-de-craponne.jpg",
+    "patronage laique oullins":"logos/ara0069110-patronage-laique-d-oullins.jpg",
+    "pl herriot mermoz lyon":"logos/ara0069109-pl-herriot-mermoz-lyon-8.png",
+    "pontcharra sports":"logos/ara0069111-pontcharra-sports.png",
+    "rillieux crepieux":"logos/ara0069211-basket-rillieux-crepieux.jpg",
+    "saint jean bussiere":"logos/ara0069180-saint-jean-la-bussiere-basket.png",
+    "sel grand trou":"logos/ara0069118-sel-grand-trou-basket-ball.jpg",
+    "so givors":"logos/ara0069120-so-givors-basket.png",
+    "societe bessenoise de":"logos/ara0069117-societe-bessenoise-de-basket.png",
+    "solaize sport":"logos/ara0069048-solaize-sport-basket.jpg",
+    "sportif de decines":"logos/ara0069073-club-sportif-de-decines-basket.jpg",
+    "sportif de lozanne":"logos/ara0069150-club-sportif-de-lozanne.jpg",
+    "st genis oullins ste foy feminin":"logos/ara0069231-st-genis-oullins-ste-foy-feminin.png",
+    "st germain nuelles":"logos/ara0069004-bc-st-germain-nuelles.jpg",
+    "st louis fontaines sur saone":"logos/ara0069119-st-louis-fontaines-sur-saone.png",
+    "sud lyonnais slb":"logos/ara0069209-sud-lyonnais-basket-slb.png",
+    "tac tour de salvagny":"logos/ara0069122-tac-basket-la-tour-de-salvagny.png",
+    "tarare":"logos/ara0069052-as-tarare.png",
+    "thizy bourg":"logos/ara0069176-as-thizy-bourg.jpg",
+    "union haut lyonnais":"logos/ara0069049-basket-union-haut-lyonnais.png",
+    "union olympique demi lunoise tassin ecully olympique":"logos/ara0069124-union-olympique-demi-lunoise-tassin-ecully-olympique-basket.jpg",
+    "union sportive azergoise":"logos/ara0069125-union-sportive-azergoise.png",
+    "union sportive pierre benite":"logos/ara0069129-union-sportive-pierre-benite.png",
+    "usol vaugneray brindas":"logos/ara0069130-usol-vaugneray-brindas.jpg",
+    "vaulx en velin":"logos/ara0069207-vaulx-en-velin-basket-club.png",
+    "villefranche beaujolais":"logos/ara0069103-bc-villefranche-beaujolais.png",
+    "voltaire lyon":"logos/ara0069187-voltaire-lyon-basket.png"
+  };
+  var REFRESH_MS = 60000;          // temps réel : rechargement silencieux chaque minute
+  var CACHE_KEY = "bccl-planning-cache-v1";
+
+  var CATS = ["U9","U11","U13","U15","U18","U21","U22"];
+  var THEME_KEY = "bccl-theme";        // "dark" ou "light"
+  var FILTER_KEY = "bccl-team-filter"; // libellé d'équipe sélectionné
+  var PLACE_KEY = "bccl-place-filter"; // "Domicile", "Extérieur" ou "Toutes"
+  var state = { matches:[], filter:"Toutes", pendingFilter:null, placeFilter:"Toutes", showPast:false, weekendSel:null, weekendPicked:false, lastSync:null, stale:false };
+
+  /* ---------- logos des clubs (fichiers locaux, dossier logos/) ---------- */
+
+  var CLUB_LOGO = "logos/club.png";
+
+  var LOGO_STOP = ["basket","basketball","ball","club","bc","ara","et","la","les","le","as","sb"];
+
+  function normKey(str){
+    return (str||"").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[^a-z0-9]+/g," ")
+      .split(" ")
+      .filter(function(w){ return w && w.length>1 && !/^\d+$/.test(w) && LOGO_STOP.indexOf(w)<0; })
+      .join(" ");
+  }
+
+  function lookupLogo(opponent){
+    var k=normKey(opponent);
+    if(LOGO_MAP[k]) return LOGO_MAP[k];
+    var found=null;
+    Object.keys(LOGO_MAP).forEach(function(key){
+      if(found) return;
+      var shorter=Math.min(k.length,key.length);
+      if(shorter<10) return;
+      if(k.indexOf(key)>=0 || key.indexOf(k)>=0) found=LOGO_MAP[key];
+    });
+    if(!found){
+      /* dernier repli : tous les mots du nom de fichier sont présents dans le
+         nom d'adversaire (cas des interclubs « IE - CTC … - CLUB ») */
+      var toks=k.split(" ");
+      Object.keys(LOGO_MAP).forEach(function(key){
+        if(found) return;
+        var kw=key.split(" "), all=true;
+        for(var i=0;i<kw.length;i++){ if(toks.indexOf(kw[i])<0){ all=false; break; } }
+        if(all) found=LOGO_MAP[key];
+      });
+    }
+    return found;
+  }
+
+  function logoImg(url,cls){
+    return url ? '<img class="'+cls+'" src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">' : "";
+  }
+
+  /* ---------- util ---------- */
+
+  function parseCSV(text){
+    var rows=[], field="", row=[], inQ=false, i;
+    var out=[];
+    var c;
+    for(i=0;i<text.length;i++){
+      c=text[i];
+      if(inQ){
+        if(c==='"'){
+          if(text[i+1]==='"'){field+='"';i++;}
+          else inQ=false;
+        } else field+=c;
+      } else {
+        if(c==='"') inQ=true;
+        else if(c===','){ row.push(field); field=""; }
+        else if(c==='\n'||c==='\r'){
+          if(c==='\r'&&text[i+1]==='\n') i++;
+          row.push(field); field="";
+          if(row.length>1||row[0]!=="") out.push(row);
+          row=[];
+        } else field+=c;
+      }
+    }
+    if(field!==""||row.length){ row.push(field); out.push(row); }
+    return out;
+  }
+
+  function parseDate(s){
+    s=(s||"").trim();
+    if(!s) return null;
+    var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(m) return new Date(+m[3], +m[2]-1, +m[1]);
+    m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+    return null;
+  }
+
+  function parseTime(s){
+    s=(s||"").trim();
+    if(!s) return null;
+    var m=s.match(/^(\d{1,2})[h: ]?(\d{0,2})/);
+    if(!m) return null;
+    var h=+m[1], mm=m[2]?+m[2]:0;
+    if(h>24) return null;
+    if(h===0&&mm===0) return null;   // "00:00" = horaire non renseigné
+    return h*60+mm;
+  }
+
+  function fmtTime(mins){
+    var h=Math.floor(mins/60), m=mins%60;
+    return h+"h"+(m<10?"0":"")+m;
+  }
+
+  function titleCase(str){
+    var small=["de","des","du","d'","et","en","ès","sur","sous"];
+    return str.toLowerCase().replace(/[^a-zà-ö0-9']+/g," ").split(" ").map(function(w,i){
+      if(i>0 && small.indexOf(w)>=0) return w;
+      return w.charAt(0).toUpperCase()+w.slice(1);
+    }).join(" ");
+  }
+
+  function shortenTeam(str){
+    str=(str||"").trim();
+    if(/coteaux du lyonnais/i.test(str)) return "BCCL";
+    return titleCase(str);
+  }
+
+  function fmtDate(d){
+    return new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(d);
+  }
+
+  function fmtSync(d){
+    return new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(d);
+  }
+
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  /* ---------- mapping des lignes du Sheet ---------- */
+
+  function rowsToMatches(rows){
+    var head=rows[0].map(function(h){return h.trim().toLowerCase();});
+    function col(name){ return head.indexOf(name); }
+    var cEq=col("equipe"), cDom=col("domicile"), cE1=col("equipe 1"), cE2=col("equipe 2"),
+        cJou=col("journée"), cDate=col("date de rencontre"), cHeure=col("heure"),
+        cSalle=col("salle"), cResp=col("resp. salle"), cAddr=col("adresse"),
+        cArb1=col("arbitre 1"), cArb2=col("arbitre 2"), cT1=col("table 1"), cT2=col("table 2");
+    var out=[];
+    for(var i=1;i<rows.length;i++){
+      var r=rows[i];
+      function cell(idx){ return idx>=0 && idx<r.length ? (r[idx]||"").trim() : ""; }
+      var e1=cell(cE1), e2=cell(cE2);
+      var exempt=/exempt/i.test(e1)||/exempt/i.test(e2);
+      if(!exempt && (!e1&&!e2)) continue;
+      var d=parseDate(cell(cDate));
+      if(!d) continue;
+      var isHome=/domicile/i.test(cell(cDom));
+      var opponent = exempt ? "" : (isHome ? e2 : e1);
+      var cat=(cell(cEq)||"").split("-")[0].toUpperCase();
+      out.push({
+        date:d,
+        team:cell(cEq),
+        category:cat,
+        home:isHome,
+        opponent:shortenTeam(opponent),
+        time:parseTime(cell(cHeure)),
+        venue:shortenTeam(cell(cSalle)),
+        resp:cell(cResp),
+        address:cell(cAddr),
+        journee:cell(cJou),
+        arbitres:[cell(cArb1),cell(cArb2)].filter(Boolean).join(" · "),
+        table:(function(){
+          var t1=cell(cT1), t2=cell(cT2);
+          if(!t1 && !t2) return null;
+          if(t1==="0" && t2==="0") return null;   // scores 0–0 : pas encore joué, on n'affiche rien
+          return [t1,t2];
+        })()
+      });
+    }
+    out.sort(function(a,b){
+      if(a.date-b.date) return a.date-b.date;
+      if((a.time||9999)-(b.time||9999)) return (a.time||9999)-(b.time||9999);
+      return a.category.localeCompare(b.category);
+    });
+    return out;
+  }
+
+  /* ---------- rendu ---------- */
+
+  var LOC_SVG='<svg class="icon-loc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.5 7-11a7 7 0 1 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  /* lien Google Maps : recherche "salle [, adresse], Rhône" pour limiter au département du club */
+  function mapsUrl(venue,address){
+    var q=venue+(address?', '+address:'')+', Rhône';
+    return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+  }
+
+  function todayStart(){ var n=new Date(); n.setHours(0,0,0,0); return n; }
+
+  /* le samedi du week-end auquel appartient une date (samedi ou dimanche) */
+  function weekendStart(d){
+    var s=new Date(d);
+    if(d.getDay()===0) s.setDate(s.getDate()-1);   // dimanche -> samedi précédent
+    return s;
+  }
+  function weekendKey(d){ return weekendStart(d).toDateString(); }
+
+  /* libellé : « 9–10 janvier » ou « 30 janvier – 1 février » */
+  function fmtWeekend(sat){
+    var sun=new Date(sat); sun.setDate(sun.getDate()+1);
+    var fd=new Intl.DateTimeFormat("fr-FR",{day:"numeric"});
+    var fm=new Intl.DateTimeFormat("fr-FR",{month:"long"});
+    var ms=fm.format(sat), me=fm.format(sun);
+    return ms===me ? fd.format(sat)+"–"+fd.format(sun)+" "+ms
+                   : fd.format(sat)+" "+ms+" – "+fd.format(sun)+" "+me;
+  }
+
+  /* pré-sélection du prochain week-end (ou celui en cours), si l'utilisateur
+     n'a pas fait de choix explicite */
+  function autoSelectWeekend(){
+    if(state.weekendPicked || state.weekendSel) return;
+    var now=new Date(); now.setHours(0,0,0,0);
+    var day=now.getDay();
+    var sat=new Date(now);
+    if(day!==6) sat.setDate(sat.getDate()+((6-day+7)%7));   // samedi du week-end en cours, sinon le prochain samedi
+    var seen={}, keys=[];
+    state.matches.forEach(function(m){
+      var d=m.date.getDay();
+      if(d!==0 && d!==6) return;
+      var k=weekendKey(m.date);
+      if(!seen[k]){ seen[k]=1; keys.push([new Date(k), k]); }
+    });
+    for(var i=0;i<keys.length;i++){
+      if(keys[i][0]>=sat){ state.weekendSel=keys[i][1]; return; }
+    }
+    // aucun week-end à venir dans les données : on laisse « Tous les week-ends »
+  }
+
+  function visibleMatches(){
+    var t=todayStart();
+    return state.matches.filter(function(m){
+      if(state.filter!=="Toutes" && m.team!==state.filter) return false;
+      if(state.placeFilter!=="Toutes" && m.home!==(state.placeFilter==="Domicile")) return false;
+      if(state.weekendSel && weekendKey(m.date)!==String(state.weekendSel)) return false;
+      if(!state.showPast && m.date < t) return false;
+      return true;
+    });
+  }
+
+  /* tri des équipes : par catégorie puis par numéro d'équipe */
+  function compareTeams(a,b){
+    var pa=String(a).toUpperCase().split("-"), pb=String(b).toUpperCase().split("-");
+    var ca=CATS.indexOf(pa[0]), cb=CATS.indexOf(pb[0]);
+    if(ca<0) ca=99; if(cb<0) cb=99;
+    if(ca!==cb) return ca-cb;
+    var sa=pa[1]||"", sb=pb[1]||"";
+    return sa.localeCompare(sb, "fr", {numeric:true});
+  }
+
+  function renderFilters(){
+    var el=document.getElementById("filters");
+    var counts={}, teams=[];
+    state.matches.forEach(function(m){
+      var t=(m.team||"").trim();
+      if(!t) return;
+      counts[t]=(counts[t]||0)+1;
+    });
+    teams=Object.keys(counts).sort(compareTeams);
+    var html='<button class="pill" data-f="Toutes" aria-pressed="'+(state.filter==="Toutes"?'true':'false')+'">Toutes les équipes<span class="count">'+state.matches.length+'</span></button>';
+    teams.forEach(function(t){
+      html+='<button class="pill" data-f="'+esc(t)+'" aria-pressed="'+(state.filter===t?'true':'false')+'">'+esc(t)+'<span class="count">'+counts[t]+'</span></button>';
+    });
+    el.innerHTML=html;
+    el.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.filter=b.dataset.f;
+        try{ localStorage.setItem(FILTER_KEY, state.filter); }catch(e){}   // retrouvera la sélection au prochain chargement
+        render();
+      });
+    });
+  }
+
+  /* filtre domicile / extérieur (même style que les filtres équipe) */
+  function renderPlaceFilters(){
+    var el=document.getElementById("filtersPlace");
+    var counts={"Toutes":0,"Domicile":0,"Extérieur":0};
+    state.matches.forEach(function(m){
+      counts["Toutes"]++;
+      counts[m.home?"Domicile":"Extérieur"]++;
+    });
+    var opts=["Toutes les rencontres","Domicile","Extérieur"], vals=["Toutes","Domicile","Extérieur"];
+    var html="";
+    opts.forEach(function(label,i){
+      var v=vals[i];
+      html+='<button class="pill" data-p="'+v+'" aria-pressed="'+(state.placeFilter===v?'true':'false')+'">'+esc(label)+'<span class="count">'+counts[v]+'</span></button>';
+    });
+    el.innerHTML=html;
+    el.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.placeFilter=b.dataset.p;
+        try{ localStorage.setItem(PLACE_KEY, state.placeFilter); }catch(e){}   // retrouvé au prochain chargement
+        render();
+      });
+    });
+  }
+
+  /* pastilles des week-ends présents dans les données (toujours visible) */
+  function renderWeekendZone(){
+    var el=document.getElementById("filtersWeekend");
+    var seen={}, keys=[], counts={};
+    state.matches.forEach(function(m){
+      var day=m.date.getDay();
+      if(day!==0 && day!==6) return;
+      var k=weekendKey(m.date);
+      if(!seen[k]){ seen[k]=1; keys.push(k); }   // matchs déjà triés par date
+      counts[k]=(counts[k]||0)+1;
+    });
+    var html='<button class="pill" data-w="" aria-pressed="'+(state.weekendSel?'false':'true')+'">Tous les week-ends<span class="count">'+state.matches.length+'</span></button>';
+    keys.forEach(function(k){
+      html+='<button class="pill" data-w="'+esc(k)+'" aria-pressed="'+(state.weekendSel===k?'true':'false')+'">'+esc(fmtWeekend(weekendStart(new Date(k))))+'<span class="count">'+counts[k]+'</span></button>';
+    });
+    el.innerHTML=html;
+    el.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.weekendSel=b.dataset.w || null;
+        state.weekendPicked=true;   // choix explicite : on ne pré-sélectionne plus automatiquement
+        render();
+      });
+    });
+  }
+
+  function render(){
+    var list=visibleMatches();
+    var main=document.getElementById("content");
+
+    // logo du club dans le header (fichier local logos/club.png)
+    document.getElementById("clubLogoImg").src=CLUB_LOGO;
+
+    renderFilters();
+    renderPlaceFilters();
+    renderWeekendZone();
+
+    if(!list.length){
+      main.innerHTML='<div class="empty">Aucun match à afficher pour ce filtre.</div>';
+      return;
+    }
+
+    var html="", curKey="";
+    list.forEach(function(m){
+      var key=state.weekendSel ? weekendKey(m.date) : m.date.toDateString();
+      if(key!==curKey){
+        curKey=key;
+        var label=state.weekendSel ? "Week-end · "+fmtWeekend(weekendStart(m.date)) : fmtDate(m.date);
+        html+='<section class="day"><div class="day-head"><span class="orange-tick"></span><span class="wd">'+esc(label)+'</span></div>';
+      }
+      var past=m.date<todayStart();
+      var dayTag=state.weekendSel ? '<span class="tag '+(m.date.getDay()===6?"tag-sam":"tag-dim")+'">'+(m.date.getDay()===6?"Sam.":"Dim.")+'</span>' : "";
+      html+=
+        '<article class="card'+(past?' past':'')+'">'+
+          '<div class="card-left">'+
+            '<div class="teams">'+esc(m.team)+' '+logoImg(CLUB_LOGO,"logo")+
+              (m.opponent?' <span style="color:var(--muted);font-weight:400">vs</span> '+logoImg(lookupLogo(m.opponent),"logo")+esc(m.opponent)
+                         :' <span style="color:var(--muted);font-weight:400">· jour de repos</span>')+'</div>'+
+            '<div class="sub">'+
+              dayTag+
+              (m.opponent?'':'<span class="tag tag-rest">Repos</span>')+
+              '<span class="tag '+(m.home?'tag-dom':'tag-ext')+'">'+(m.home?'Domicile':'Extérieur')+'</span>'+
+              (m.venue && !m.home?'<a class="map-link" href="'+mapsUrl(m.venue,m.address)+'" target="_blank" rel="noopener">'+LOC_SVG+esc(m.venue)+(m.address?' '+esc(m.address):'')+'</a>':'')+
+              (m.address && !m.venue?'<span>'+esc(m.address)+'</span>':'')+
+            '</div>'+
+            ((m.resp||m.arbitres||m.table)?
+              '<div class="sub2">'+
+                (m.resp?'<span><b>Resp. salle :</b> '+esc(m.resp)+'</span>':'')+
+                (m.arbitres?'<span><b>Arbitres :</b> '+esc(m.arbitres)+'</span>':'')+
+                (m.table?'<span><b>Table :</b> '+esc(m.table[0]||"—")+' – '+esc(m.table[1]||"—")+'</span>':'')+
+              '</div>'
+            :'')+
+          '</div>'+
+          '<div class="card-time">'+
+            (m.time?fmtTime(m.time):'<span class="tbd">Horaire<br>à confirmer</span>')+
+          '</div>'+
+        '</article>';
+      html+='</section>';
+    });
+    main.innerHTML=html;
+  }
+
+  /* ---------- chargement des données ---------- */
+
+  function saveCache(text){ try{ localStorage.setItem(CACHE_KEY,text); }catch(e){} }
+  function loadCache(){ try{ return localStorage.getItem(CACHE_KEY); }catch(e){ return null; } }
+
+  function applyCsv(text){
+    var rows=parseCSV(text);
+    if(rows.length<2) throw new Error("CSV vide ou inattendu");
+    var m=rowsToMatches(rows);
+    if(!m.length) throw new Error("Aucune rencontre exploitable dans l’onglet Championnat");
+    // réappliquer le filtre équipe mémorisé, s'il existe encore dans les données
+    if(state.pendingFilter && state.pendingFilter!=="Toutes"){
+      var found=m.some(function(x){ return x.team===state.pendingFilter; });
+      state.filter=found ? state.pendingFilter : "Toutes";
+    }
+    state.pendingFilter=null;
+    state.matches=m;
+    autoSelectWeekend();
+    state.stale=false;
+    state.lastSync=new Date();
+    saveCache(text);
+    document.getElementById("staleNotice").hidden=true;
+    render();
+  }
+
+  function fetchFresh(manual){
+    /* ouvert en file:// : le navigateur enverra l'origine « null » que Google refuse (CORS).
+       On le signale directement plutôt qu'un message trompeur sur le partage du Sheet. */
+    if(location.protocol==="file:"){
+      document.getElementById("content").innerHTML=
+        '<div class="notice warn">Le site est ouvert en local (<span style="font-family:monospace">file://</span>), ce que Google refuse pour les données (CORS). '
+        +'Servez le dossier via un petit serveur et ouvrez <span style="font-family:monospace">http://localhost:8000</span> — ex. : '
+        +'<span style="font-family:monospace">python -m http.server 8000</span> dans le dossier du site.</div>';
+      document.getElementById("syncStatus").textContent="Ouvrez via un serveur local";
+      return;
+    }
+    var btn=document.getElementById("btnRefresh");
+    btn.classList.add("loading");
+    fetch(DATA_URL,{cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); })
+      .then(function(t){ applyCsv(t); })
+      .catch(function(err){
+        var cached=loadCache();
+        if(cached){
+          try{
+            var rows=parseCSV(cached);
+            state.matches=rowsToMatches(rows);
+            state.stale=true;
+            document.getElementById("staleNotice").hidden=false;
+            render();
+          }catch(e2){ showFatal(); }
+        } else if(!state.matches.length){ showFatal(); }
+        else { /* données déjà affichées : on garde, on signale juste */ state.stale=true; }
+        setStatus();
+      })
+      .finally(function(){ btn.classList.remove("loading"); });
+  }
+
+  function showFatal(){
+    document.getElementById("content").innerHTML=
+      '<div class="notice error">Le planning n’a pas pu être chargé. Vérifie que le Google Sheet est bien partagé en «&nbsp;Tout le monde avec le lien&nbsp;» (lecture seule), puis clique sur «&nbsp;Actualiser&nbsp;».</div>';
+    document.getElementById("syncStatus").textContent="Données indisponibles";
+    document.getElementById("filters").innerHTML="";
+    document.getElementById("filtersPlace").innerHTML="";
+    document.getElementById("filtersWeekend").innerHTML="";
+  }
+
+  function setStatus(){
+    var el=document.getElementById("syncStatus");
+    if(state.stale){
+      el.textContent=state.lastSync?("Hors ligne · dernière copie "+fmtSync(state.lastSync)):"Hors ligne";
+    } else if(state.lastSync){
+      el.textContent="À jour · "+fmtSync(state.lastSync);
+    }
+  }
+
+  /* ---------- init ---------- */
+
+  document.getElementById("btnRefresh").addEventListener("click",function(){ fetchFresh(true); });
+  document.getElementById("btnPrint").addEventListener("click",function(){ window.print(); });
+  document.getElementById("pastToggle").addEventListener("change",function(e){
+    state.showPast=e.target.checked; render();
+  });
+
+  /* ---------- thème clair / sombre ---------- */
+
+  var SUN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.6 18.6l1.4 1.4M2 12h2M20 12h2M4.2 20.2l1.4-1.4M18.6 5.8l1.4-1.4"/></svg>';
+  var MOON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17.3 15.3A7.5 7.5 0 0 1 8.7 6.7A8.9 8.9 0 1 0 17.3 15.3z"/></svg>';
+
+  function updateThemeBtn(){
+    var btn=document.getElementById("themeBtn");
+    var dark=document.body.classList.contains("dark");
+    btn.innerHTML=dark ? SUN_SVG : MOON_SVG;
+    btn.title=dark ? "Passer en thème clair" : "Passer en thème sombre";
+    btn.setAttribute("aria-label", btn.title);
+  }
+
+  document.getElementById("themeBtn").addEventListener("click",function(){
+    var dark=document.body.classList.toggle("dark");
+    try{ localStorage.setItem(THEME_KEY, dark?"dark":"light"); }catch(e){}
+    updateThemeBtn();
+    render();
+  });
+
+  /* ---------- init ---------- */
+
+  try{
+    if(localStorage.getItem(THEME_KEY)==="dark") document.body.classList.add("dark");
+    var savedFilter=localStorage.getItem(FILTER_KEY);
+    if(savedFilter && savedFilter!=="Toutes") state.pendingFilter=savedFilter;
+    var savedPlace=localStorage.getItem(PLACE_KEY);
+    if(savedPlace==="Domicile"||savedPlace==="Extérieur") state.placeFilter=savedPlace;
+  }catch(e){}
+  updateThemeBtn();
+
+  var cached=loadCache();
+  if(cached){ try{ applyCsv(cached); setStatus(); }catch(e){} }
+  document.getElementById("clubLogoImg").src=CLUB_LOGO;
+  fetchFresh(false);
+  setInterval(function(){ fetchFresh(false); }, REFRESH_MS);
+
+  /* PWA : service worker (coquille de l'app mise en cache hors ligne) */
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(){ /* non fatal */ });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "Planning des matchs — BCCL",
+  "short_name": "Planning BCCL",
+  "description": "Le planning des matchs du Basket Club des Coteaux du Lyonnais pour les parents : dates, horaires, salles et adversaires.",
+  "lang": "fr",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F3F5F8",
+  "theme_color": "#E8622C",
+  "icons": [
+    {
+      "src": "logos/club.png",
+      "sizes": "250x350",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
