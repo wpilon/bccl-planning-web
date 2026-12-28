@@ -76,8 +76,8 @@
   .club p{color:var(--muted);font-size:0.92rem;margin-top:3px}
   .club-logo{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#FFFFFF;
              border:1px solid var(--line);flex:none}
-  .logo{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#FFFFFF;
-        border:1px solid var(--line);vertical-align:-6px;margin-right:7px}
+  .logo{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#FFFFFF;
+        border:1px solid var(--line);vertical-align:-9px;margin-right:8px}
   .refresh-zone{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
   .sync-status{font-size:0.78rem;color:var(--muted);white-space:nowrap}
   .btn-refresh{
@@ -171,6 +171,7 @@
   .card-time .tbd{font-weight:600;font-size:0.85rem;color:var(--muted)}
 
   .icon-loc{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+  .icon-alert{width:14px;height:14px;vertical-align:-2px;margin-left:5px}
   .card .sub a.map-link{color:inherit;text-decoration:none;cursor:pointer}
   .card .sub a.map-link:hover,.card .sub a.map-link:focus-visible{text-decoration:underline;color:var(--ext-ink)}
 
@@ -569,6 +570,10 @@
   /* ---------- rendu ---------- */
 
   var LOC_SVG='<svg class="icon-loc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.5 7-11a7 7 0 1 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  /* picto alerte arbitre : triangle + point d'exclamation */
+  var ALERT_SVG='<svg class="icon-alert" viewBox="0 0 24 24" fill="none" stroke="var(--orange-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L22 20 L2 20 Z"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="17" r="0.5" fill="var(--orange-deep)" stroke="none"/></svg>';
+  /* un arbitre est signalé si son nom contient "?" ou commence par "U" (uppercase) */
+  function refAlert(arb){ return /\?/.test(arb) || /^U/.test(arb); }
   /* lien Google Maps : recherche "salle [, adresse], Rhône" pour limiter au département du club */
   function mapsUrl(venue,address){
     var q=venue+(address?', '+address:'')+', Rhône';
@@ -751,7 +756,7 @@
             ((m.resp||m.arbitres||m.table)?
               '<div class="sub2">'+
                 (m.resp?'<span><b>Resp. salle :</b> '+esc(m.resp)+'</span>':'')+
-                (m.arbitres?'<span><b>Arbitres :</b> '+esc(m.arbitres)+'</span>':'')+
+                (m.arbitres?'<span><b>Arbitres :</b> '+esc(m.arbitres)+(m.arbitres.split(" · ").some(refAlert)?ALERT_SVG:'')+'</span>':'')+
                 (m.table?'<span><b>Table :</b> '+esc(m.table[0]||"—")+' – '+esc(m.table[1]||"—")+'</span>':'')+
               '</div>'
             :'')+
