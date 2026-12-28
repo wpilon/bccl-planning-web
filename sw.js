@@ -6,7 +6,7 @@
    — le site garde déjà son propre cache localStorage pour les matchs.
    ⚠️ À chaque déploiement de modifications, incrémenter CACHE (v2, v3…). */
 
-var CACHE = "bccl-planning-v6";
+var CACHE = "bccl-planning-v7";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", function(e){

@@ -89,14 +89,18 @@ cp -r index.html manifest.webmanifest sw.js logos/ /chemin/vers/volume/nginx/htm
 
 - **Logos** du club et de chaque adversaire (fichiers locaux du dossier `logos/`,
   table intégrée dans la page ; mis en cache par le service worker).
-- Filtres par **équipe** (U18-1, U18-2, U15-1…) avec compteurs, triés par catégorie
-  puis par numéro d'équipe, plus « Toutes les équipes ».
-- Les trois filtres sont regroupés dans un **panneau unique** avec un libellé par
-  colonne (Équipe · Dom. / Ext. · Week-end) pour les distinguer visuellement.
-- Filtre **Domicile / Extérieur** (avec compteurs, et « Toutes les rencontres ») ;
-  le choix est mémorisé dans le navigateur.
-- Filtre **week-end** en pastilles (même présentation que les filtres équipe et
-  domicile, avec compteurs : « Tous les week-ends » + chaque week-end « 9–10 janvier ») ;
+- Les filtres sont regroupés dans un **panneau repliable** (« Filtres ») : la barre
+  de résumé affiche des **chips** pour les filtres actifs (Équipe · Dom. / Ext. ·
+  Week-end · « + passés ») quand le panneau est fermé ; l'état ouvert/fermé est
+  mémorisé dans le navigateur.
+- Filtre par **équipe** (U18-1, U18-2, U15-1…) en **menu déroulant** avec compteurs
+  (liste longue → plus ergonomique que des pastilles), trié par catégorie puis par
+  numéro d'équipe, plus « Toutes les équipes ».
+- Filtre **Domicile / Extérieur** en pastilles (peu d'options, plus rapide qu'un menu,
+  avec compteurs, et « Toutes les rencontres ») ; le choix est mémorisé dans le
+  navigateur.
+- Filtre **week-end** en **menu déroulant** (avec compteurs : « Tous les week-ends »
+  + chaque week-end « 9–10 janvier ») ;
   le **prochain week-end** (ou celui en cours) est pré-sélectionné au chargement, tant que
   l'utilisateur ne choisit pas explicitement autre chose (« Tous les week-ends » inclus) ;
   au choix d'un week-end, les matchs du samedi et du dimanche correspondants sont
@@ -125,7 +129,8 @@ cp -r index.html manifest.webmanifest sw.js logos/ /chemin/vers/volume/nginx/htm
 - Matchs dont l'horaire est vide : « Horaire à confirmer » (sauf les exempts : « Exempt »).
 - Les rencontres « Exempt » (pas d'adversaire) sont affichées avec le badge « Repos » et « Exempt » dans la colonne horaire, pour que le nombre de matchs affiché corresponde
   au nombre de lignes du Sheet.
-- Option « Afficher les matchs passés ».
+- Case « Matchs passés » dans le panneau des filtres ; quand le panneau est replié,
+  l'option active est signalée par une chip « + passés ».
 - Rafraîchissement automatique toutes les 60 s + bouton « Actualiser ».
 - Last-resort : une copie du CSV est gardée dans le navigateur ; en cas de panne du
   Sheet, le site reste fonctionnel avec la dernière copie et le signale.

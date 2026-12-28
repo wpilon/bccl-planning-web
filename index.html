@@ -106,12 +106,30 @@
   @media (prefers-reduced-motion:reduce){.btn-refresh.loading svg{animation:none}}
 
 
-  /* ---------- filters ---------- */
+  /* ---------- filters (panneau repliable) ---------- */
   .filters-panel{
     background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
-    padding:14px 16px;margin-bottom:14px;
-    display:flex;flex-direction:column;gap:10px;
+    margin-bottom:14px;
   }
+  /* barre de résumé : titre + chips des filtres actifs + flèche pour ouvrir/fermer */
+  .filters-summary{
+    list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:12px 16px;cursor:pointer;user-select:none;
+  }
+  .filters-summary::-webkit-details-marker{display:none}
+  .summary-title{font-size:0.8rem;font-weight:600;color:var(--muted);letter-spacing:0.02em;text-transform:uppercase}
+  .filters-summary svg.chev{width:18px;height:18px;flex:none;margin-left:auto;transition:transform .2s ease}
+  .filters-panel[open] .filters-summary svg.chev{transform:rotate(180deg)}
+  @media (prefers-reduced-motion:reduce){.filters-summary svg.chev{transition:none}}
+  .active-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+  .filters-panel[open] .active-chips{display:none}   /* panneau ouvert : les contrôles affichent déjà le choix */
+  .chip{
+    background:var(--chip);border:1px solid var(--line);border-radius:999px;
+    padding:4px 10px;font-size:0.8rem;font-weight:600;color:var(--ink-soft);white-space:nowrap;
+  }
+  .chip b{font-weight:600;color:var(--ink)}
+  .chip-none{font-size:0.85rem;color:var(--muted)}
+  .filters-body{padding:2px 16px 14px;display:flex;flex-direction:column;gap:10px}
   .filter-row{display:flex;align-items:center;gap:12px}
   .filter-label{
     flex:none;width:92px;font-size:0.8rem;font-weight:600;color:var(--muted);
@@ -125,6 +143,17 @@
   .pill .count{color:var(--muted);font-weight:400;margin-left:4px}
   .pill[aria-pressed="true"]{background:var(--sel-bg);border-color:var(--sel-bg);color:#fff}
   .pill[aria-pressed="true"] .count{color:var(--sel-count)}
+  /* menu déroulant (Équipe / Week-end : listes longues → select plus ergonomique que des pastilles) */
+  .filter-select{
+    flex:1;min-width:0;appearance:none;-webkit-appearance:none;
+    background-color:var(--chip);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7A8F' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+    border:1px solid var(--line);border-radius:10px;
+    padding:9px 36px 9px 12px;
+    font:inherit;font-size:0.9rem;font-weight:600;color:var(--ink);
+    cursor:pointer;
+  }
 
   .past-toggle{
     display:inline-flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--muted);
@@ -254,12 +283,19 @@
     </div>
   </header>
 
-  <section class="filters-panel" aria-label="Filtres du planning">
-    <div class="filter-row"><span class="filter-label">Équipe</span><nav class="filters" id="filters"></nav></div>
-    <div class="filter-row"><span class="filter-label">Dom. / Ext.</span><nav class="filters" id="filtersPlace"></nav></div>
-    <div class="filter-row"><span class="filter-label">Week-end</span><nav class="filters" id="filtersWeekend"></nav></div>
-    <div class="filter-row"><span class="filter-label">Afficher</span><label class="past-toggle"><input type="checkbox" id="pastToggle"> Matchs passés</label></div>
-  </section>
+  <details class="filters-panel" id="filtersPanel">
+    <summary class="filters-summary">
+      <span class="summary-title">Filtres</span>
+      <span class="active-chips" id="activeChips"></span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="filters-body">
+      <div class="filter-row"><label class="filter-label" for="selTeam">Équipe</label><select class="filter-select" id="selTeam"></select></div>
+      <div class="filter-row"><span class="filter-label">Dom. / Ext.</span><nav class="filters" id="filtersPlace"></nav></div>
+      <div class="filter-row"><label class="filter-label" for="selWeekend">Week-end</label><select class="filter-select" id="selWeekend"></select></div>
+      <div class="filter-row"><span class="filter-label">Afficher</span><label class="past-toggle"><input type="checkbox" id="pastToggle"> Matchs passés</label></div>
+    </div>
+  </details>
 
   <div class="notice warn" id="staleNotice" hidden>
     Impossible de joindre le Google Sheet pour l'instant. Les données affichées sont la dernière copie disponible.
@@ -395,6 +431,7 @@
   var THEME_KEY = "bccl-theme";        // "dark" ou "light"
   var FILTER_KEY = "bccl-team-filter"; // libellé d'équipe sélectionné
   var PLACE_KEY = "bccl-place-filter"; // "Domicile", "Extérieur" ou "Toutes"
+  var PANEL_KEY = "bccl-filters-open"; // état ouvert/fermé du panneau des filtres ("1"/"0")
   var state = { matches:[], filter:"Toutes", pendingFilter:null, placeFilter:"Toutes", showPast:false, weekendSel:null, weekendPicked:false, lastSync:null, stale:false };
 
   /* ---------- logos des clubs (fichiers locaux, dossier logos/) ---------- */
@@ -642,8 +679,9 @@
     return sa.localeCompare(sb, "fr", {numeric:true});
   }
 
+  /* filtre équipe : menu déroulant (liste longue → select plus ergonomique que des pastilles) */
   function renderFilters(){
-    var el=document.getElementById("filters");
+    var el=document.getElementById("selTeam");
     var counts={}, teams=[];
     state.matches.forEach(function(m){
       var t=(m.team||"").trim();
@@ -651,21 +689,20 @@
       counts[t]=(counts[t]||0)+1;
     });
     teams=Object.keys(counts).sort(compareTeams);
-    var html='<button class="pill" data-f="Toutes" aria-pressed="'+(state.filter==="Toutes"?'true':'false')+'">Toutes les équipes<span class="count">'+state.matches.length+'</span></button>';
+    if(state.filter!=="Toutes" && !counts[state.filter]) state.filter="Toutes";   // sélection périmée après refresh des données
+    var html='<option value="Toutes">Toutes les équipes ('+state.matches.length+')</option>';
     teams.forEach(function(t){
-      html+='<button class="pill" data-f="'+esc(t)+'" aria-pressed="'+(state.filter===t?'true':'false')+'">'+esc(t)+'<span class="count">'+counts[t]+'</span></button>';
+      html+='<option value="'+esc(t)+'"'+(state.filter===t?' selected':'')+'>'+esc(t)+' ('+counts[t]+')</option>';
     });
     el.innerHTML=html;
-    el.querySelectorAll("button").forEach(function(b){
-      b.addEventListener("click",function(){
-        state.filter=b.dataset.f;
-        try{ localStorage.setItem(FILTER_KEY, state.filter); }catch(e){}   // retrouvera la sélection au prochain chargement
-        render();
-      });
-    });
+    el.onchange=function(){
+      state.filter=el.value;
+      try{ localStorage.setItem(FILTER_KEY, state.filter); }catch(e){}   // retrouvera la sélection au prochain chargement
+      render();
+    };
   }
 
-  /* filtre domicile / extérieur (même style que les filtres équipe) */
+  /* filtre domicile / extérieur : peu d'options → pastilles plus rapides qu'un menu */
   function renderPlaceFilters(){
     var el=document.getElementById("filtersPlace");
     var counts={"Toutes":0,"Domicile":0,"Extérieur":0};
@@ -689,9 +726,9 @@
     });
   }
 
-  /* pastilles des week-ends présents dans les données (toujours visible) */
+  /* filtre week-end : menu déroulant des week-ends présents dans les données */
   function renderWeekendZone(){
-    var el=document.getElementById("filtersWeekend");
+    var el=document.getElementById("selWeekend");
     var seen={}, keys=[], counts={};
     state.matches.forEach(function(m){
       var day=m.date.getDay();
@@ -700,18 +737,27 @@
       if(!seen[k]){ seen[k]=1; keys.push(k); }   // matchs déjà triés par date
       counts[k]=(counts[k]||0)+1;
     });
-    var html='<button class="pill" data-w="" aria-pressed="'+(state.weekendSel?'false':'true')+'">Tous les week-ends<span class="count">'+state.matches.length+'</span></button>';
+    var html='<option value="">Tous les week-ends ('+state.matches.length+')</option>';
     keys.forEach(function(k){
-      html+='<button class="pill" data-w="'+esc(k)+'" aria-pressed="'+(state.weekendSel===k?'true':'false')+'">'+esc(fmtWeekend(weekendStart(new Date(k))))+'<span class="count">'+counts[k]+'</span></button>';
+      html+='<option value="'+esc(k)+'"'+(state.weekendSel===k?' selected':'')+'>'+esc(fmtWeekend(weekendStart(new Date(k))))+' ('+counts[k]+')</option>';
     });
     el.innerHTML=html;
-    el.querySelectorAll("button").forEach(function(b){
-      b.addEventListener("click",function(){
-        state.weekendSel=b.dataset.w || null;
-        state.weekendPicked=true;   // choix explicite : on ne pré-sélectionne plus automatiquement
-        render();
-      });
-    });
+    el.onchange=function(){
+      state.weekendSel=el.value || null;
+      state.weekendPicked=true;   // choix explicite : on ne pré-sélectionne plus automatiquement
+      render();
+    };
+  }
+
+  /* résumé des filtres actifs dans la barre du panneau replié (chips) */
+  function renderActiveChips(){
+    var el=document.getElementById("activeChips");
+    var chips=[];
+    if(state.filter!=="Toutes") chips.push('<span class="chip">Équipe <b>'+esc(state.filter)+'</b></span>');
+    if(state.placeFilter!=="Toutes") chips.push('<span class="chip">'+esc(state.placeFilter)+'</span>');
+    if(state.weekendSel) chips.push('<span class="chip">Week-end <b>'+esc(fmtWeekend(weekendStart(new Date(state.weekendSel))))+'</b></span>');
+    if(state.showPast) chips.push('<span class="chip">+ passés</span>');
+    el.innerHTML=chips.length ? chips.join("") : '<span class="chip-none">Tout le planning</span>';
   }
 
   function render(){
@@ -724,6 +770,7 @@
     renderFilters();
     renderPlaceFilters();
     renderWeekendZone();
+    renderActiveChips();
 
     if(!list.length){
       main.innerHTML='<div class="empty">Aucun match à afficher pour ce filtre.</div>';
@@ -831,9 +878,10 @@
     document.getElementById("content").innerHTML=
       '<div class="notice error">Le planning n’a pas pu être chargé. Vérifie que le Google Sheet est bien partagé en «&nbsp;Tout le monde avec le lien&nbsp;» (lecture seule), puis clique sur «&nbsp;Actualiser&nbsp;».</div>';
     document.getElementById("syncStatus").textContent="Données indisponibles";
-    document.getElementById("filters").innerHTML="";
+    document.getElementById("selTeam").innerHTML="";
     document.getElementById("filtersPlace").innerHTML="";
-    document.getElementById("filtersWeekend").innerHTML="";
+    document.getElementById("selWeekend").innerHTML="";
+    document.getElementById("activeChips").innerHTML="";
   }
 
   function setStatus(){
@@ -851,6 +899,13 @@
   document.getElementById("btnPrint").addEventListener("click",function(){ window.print(); });
   document.getElementById("pastToggle").addEventListener("change",function(e){
     state.showPast=e.target.checked; render();
+  });
+
+  /* panneau des filtres : souvenir ouvert/fermé d'une visite à l'autre */
+  var panel=document.getElementById("filtersPanel");
+  try{ if(localStorage.getItem(PANEL_KEY)==="1") panel.open=true; }catch(e){}
+  panel.addEventListener("toggle",function(){
+    try{ localStorage.setItem(PANEL_KEY, panel.open?"1":"0"); }catch(e){}
   });
 
   /* ---------- thème clair / sombre ---------- */
